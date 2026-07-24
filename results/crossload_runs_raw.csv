@@ -1,0 +1,18 @@
+# Per-run results of the improved cross-load experiment (crossload2.py, batch 512 + early stopping).
+# Transcribed verbatim from the experiment log (crossload2_full.log) of 2026-07-01/02; aggregates in crossload_overall.csv / crossload_perfold.csv.
+protocol,fold,seed,cnn_softmax,pool2_linear_svm,dense32_linear_svm
+A_random_within_load,all,1,99.31,99.75,99.38
+A_random_within_load,all,2,99.37,99.56,99.19
+A_random_within_load,all,3,98.69,99.38,98.88
+B_leave_one_load_out,test_L0,1,70.00,80.20,69.60
+B_leave_one_load_out,test_L0,2,48.95,61.35,48.85
+B_leave_one_load_out,test_L0,3,53.40,62.25,51.90
+B_leave_one_load_out,test_L1,1,85.35,87.25,84.80
+B_leave_one_load_out,test_L1,2,78.25,84.10,79.40
+B_leave_one_load_out,test_L1,3,87.05,93.40,87.20
+B_leave_one_load_out,test_L2,1,94.60,98.50,94.20
+B_leave_one_load_out,test_L2,2,90.80,92.85,90.00
+B_leave_one_load_out,test_L2,3,87.35,99.20,88.20
+B_leave_one_load_out,test_L3,1,95.50,97.05,95.85
+B_leave_one_load_out,test_L3,2,67.40,89.05,68.35
+B_leave_one_load_out,test_L3,3,75.85,87.45,75.45
