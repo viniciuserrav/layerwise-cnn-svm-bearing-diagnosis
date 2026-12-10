@@ -1,3 +1,16 @@
+"""Run the single-run comparison between statistical features and CNN features on the CWRU data.
+
+    python code/regenerate_bearing_results.py                      # trains a new network
+    python code/regenerate_bearing_results.py --use-saved-model    # reuses the network of the original study
+
+Two sets of features are classified by SVMs with the linear and with the RBF kernel: five statistical features
+of each window (root mean square, maximum, crest factor, skewness, and kurtosis) and the flattened output of
+the last convolutional layer of the CNN. Both are compared with the CNN itself. The accuracies, the confusion
+matrices, the features, and the labels are written as CSV files to the folder given by ``--output-dir``.
+
+The CWRU files are read from ``Notebook/dataset``, two levels above this folder (see ``DATASET``). The option
+``--use-saved-model`` needs the two model files of the original study, which are not part of the repository.
+"""
 from __future__ import annotations
 
 import argparse

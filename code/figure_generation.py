@@ -1,3 +1,10 @@
+"""Draw the schematic figures and the result figures of the paper.
+
+The figures are written to ``image_latex/``, next to this script. The result figures read the CSV files of
+the experiments from the same folder and the ablation results from ``ablation_outputs/``, and each one is
+skipped when its files are missing. The figure of the experimental setup needs a source image in
+``source_images/``, which is not part of the repository.
+"""
 from pathlib import Path
 import csv
 import numpy as np

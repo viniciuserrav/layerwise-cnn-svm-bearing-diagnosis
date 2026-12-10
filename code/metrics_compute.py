@@ -1,4 +1,10 @@
 # -*- coding: utf-8 -*-
+"""Compute the accuracy and the macro-averaged recall, precision, and F1 score from confusion matrices.
+
+Reads the confusion matrices of the five models of the single-run comparison from ``results/``, and the
+confusion matrices of the SVM on ``pool2`` (linear kernel, raw features) of the 46 ablation runs from the
+working folder. Writes three CSV files to ``results/``.
+"""
 import os, glob
 import numpy as np
 import pandas as pd
