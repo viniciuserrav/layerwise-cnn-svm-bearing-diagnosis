@@ -1,5 +1,5 @@
-# Per-run results of the improved cross-load experiment (crossload2.py, batch 512 + early stopping).
-# Transcribed verbatim from the experiment log (crossload2_full.log) of 2026-07-01/02; aggregates in crossload_overall.csv / crossload_perfold.csv.
+# Results of each run of the cross-load experiment (code/crossload_snr.py, with a batch size of 512 and early stopping).
+# Transcribed from the log of the experiment of July 1 and 2, 2026. The statistics are in crossload_overall.csv and crossload_perfold.csv.
 protocol,fold,seed,cnn_softmax,pool2_linear_svm,dense32_linear_svm
 A_random_within_load,all,1,99.31,99.75,99.38
 A_random_within_load,all,2,99.37,99.56,99.19

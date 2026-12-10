@@ -1,15 +1,15 @@
 # %% [markdown]
-# # EAAI Ablation Experiments for the Hybrid CNN-SVM Bearing-Fault Model
+# # Layer-wise ablation of the CNN-SVM pipeline on the CWRU data
 #
-# This notebook runs the heavier experiments suggested for an Engineering Applications of Artificial Intelligence submission:
+# This file is a notebook in the percent format: each `# %%` line starts a cell. It can also be run as a script.
+# The network is trained 46 times and, for each training, the experiment compares:
 #
-# - SVM classifiers trained on features extracted from different CNN layers.
-# - Linear versus RBF SVM kernels.
-# - Raw features versus standardized features.
-# - Paired statistical tests across repeated runs.
+# - the layer of the network from which the features of the SVM are extracted;
+# - the linear and the RBF kernel of the SVM;
+# - raw and standardized features.
 #
-# The notebook saves all intermediate outputs needed for later analysis in `ablation_outputs/`.
-# It is intentionally more expensive than the article's current result-regeneration script.
+# Paired statistical tests then compare the configurations across the runs. All intermediate results are saved
+# in `ablation_outputs/`, so the analysis can be repeated without a new training.
 
 # %%
 from __future__ import annotations
@@ -81,10 +81,10 @@ for gpu in tf.config.list_physical_devices("GPU"):
         print("Could not set memory growth for", gpu, exc)
 
 # %% [markdown]
-# ## Experiment Configuration
+# ## Configuration of the experiment
 #
-# Use `SMOKE_TEST = True` only to verify that the notebook runs on a new computer.
-# For the real experiment, keep `SMOKE_TEST = False`.
+# With `SMOKE_TEST = True`, a short version runs, to test the installation on a new computer.
+# The experiment of the paper uses `SMOKE_TEST = False`.
 
 # %%
 SMOKE_TEST = False
@@ -98,11 +98,11 @@ BASE_SEED = 1000
 SVM_KERNELS = ["linear", "rbf"]
 NORMALIZATION_MODES = ["raw", "standardized"]
 
-# Expensive option. Early CNN layers have high-dimensional outputs, especially pool1.
+# The first layers have many features per window (9,664 in pool1), so their SVMs are the slowest to train.
 LAYER_NAMES = ["pool1", "pool2", "pool3", "conv4", "conv5", "flatten", "dense32"]
 
-# Set to a number such as 12000 to skip RBF on very high-dimensional features.
-# Keep as None for the complete expensive grid.
+# Set a number, such as 12000, to skip the RBF kernel on the layers with more features than that.
+# With None, the complete grid is run.
 SKIP_RBF_IF_FEATURE_DIM_EXCEEDS = None
 
 SAVE_FEATURE_ARRAYS = False
@@ -249,9 +249,9 @@ print("Dataset directory:", DATASET_DIR)
 print("Output directory:", OUTPUT_DIR)
 
 # %% [markdown]
-# ## Data Loading
+# ## Data loading
 #
-# This reproduces the same CWRU file grouping and windowing strategy used in the article.
+# The CWRU files are grouped and cut into windows as in the paper.
 
 # %%
 FAULT_FILES = [
@@ -327,7 +327,7 @@ print("Class counts test:", dict(zip(CLASS_LABELS, np.bincount(sample_y_test))))
 del sample_x_train, sample_x_test, sample_y_train, sample_y_test
 
 # %% [markdown]
-# ## Model and Feature Extraction
+# ## Model and feature extraction
 
 # %%
 def set_all_seeds(seed: int) -> None:
@@ -370,7 +370,7 @@ print("Available layers:", [layer.name for layer in model_preview.layers])
 del model_preview
 
 # %% [markdown]
-# ## Incremental Output Helpers
+# ## Functions that save the results after every run
 
 # %%
 @dataclass
@@ -440,10 +440,10 @@ METADATA_PATH.write_text(json.dumps(metadata, indent=2), encoding="utf-8")
 print("Wrote metadata:", METADATA_PATH)
 
 # %% [markdown]
-# ## Main Experiment
+# ## Main experiment
 #
-# This is the expensive cell. It trains `N_RUNS` CNNs and evaluates each requested layer/SVM/normalization combination.
-# Results are saved after every run, so a partial run can still be analyzed.
+# This is the long cell. It trains `N_RUNS` networks and evaluates every combination of layer, kernel, and normalization.
+# The results are saved after every run, so an interrupted experiment can still be analyzed.
 
 # %%
 all_rows: list[AccuracyRow] = []
@@ -559,7 +559,7 @@ results = pd.DataFrame([asdict(row) for row in all_rows])
 results.head()
 
 # %% [markdown]
-# ## Summary Tables
+# ## Summary tables
 
 # %%
 results = pd.read_csv(RESULTS_PATH)
@@ -596,12 +596,12 @@ plt.savefig(OUTPUT_DIR / "figures" / "ablation_accuracy_boxplot.png", dpi=300)
 plt.show()
 
 # %% [markdown]
-# ## Paired Statistical Tests Across Runs
+# ## Paired statistical tests across the runs
 #
-# Tests are paired by run. The notebook saves:
+# The tests are paired by run. Two files are saved:
 #
-# - `ablation_pairwise_tests_vs_cnn.csv`: each ablation model versus the CNN softmax classifier.
-# - `ablation_pairwise_tests_targeted.csv`: normalization, kernel, and layer comparisons.
+# - `ablation_pairwise_tests_vs_cnn.csv`: each SVM configuration against the softmax output of the CNN;
+# - `ablation_pairwise_tests_targeted.csv`: comparisons between normalizations, kernels, and layers.
 
 # %%
 def paired_tests(frame: pd.DataFrame, model_a: str, model_b: str, label: str) -> dict:
@@ -683,9 +683,10 @@ targeted.to_csv(OUTPUT_DIR / "ablation_pairwise_tests_targeted.csv", index=False
 targeted.head(30)
 
 # %% [markdown]
-# ## Optional: Statistical Tests on the Article's Existing 46-Run Robustness CSV
+# ## Optional: statistical tests on the 46 runs of the original study
 #
-# This does not replace the new ablation experiment. It simply analyzes the existing robustness table if the CSV exists.
+# This cell analyzes the file `result_robustness_runs.csv` of the original study, when the file exists.
+# It is independent of the ablation above.
 
 # %%
 existing_candidates = [
@@ -717,7 +718,7 @@ else:
     print("Existing robustness CSV not found:", existing_path)
 
 # %% [markdown]
-# ## Output Manifest
+# ## List of the output files
 
 # %%
 manifest_rows = []

@@ -1,9 +1,19 @@
 # -*- coding: utf-8 -*-
-"""Cross-validated layer selection for the CWRU CNN-SVM pipeline.
-For each run: train CNN, extract features from 7 layers, run 5-fold stratified CV
-on the TRAINING features (linear SVM, raw + standardized), select the best
-configuration by mean CV accuracy, then evaluate ONLY the selected configuration
-on the held-out test set. Real numbers, incremental save."""
+"""Select the feature-extraction layer of the CNN-SVM pipeline by cross-validation on the CWRU data.
+
+    python code/cwru_cv.py            # ten runs, with seeds 1 to 10
+    python code/cwru_cv.py --smoke    # short run, to test the installation
+
+In each run, the network is trained on the training windows and the features of seven layers are extracted.
+A linear SVM is evaluated on each layer, with raw and with standardized features, by five-fold stratified
+cross-validation on the features of the training windows. The configuration with the highest mean score is
+then trained on all training windows and evaluated on the test windows. The test windows are also used for
+the two references of the run: the softmax output of the network and the SVM on ``dense32``.
+
+The CWRU files are read from the folder given by the environment variable ``BEARING_DATA_CWRU`` (default:
+``data/cwru``). The results are written to ``outputs/cv_grid.csv`` and ``outputs/cv_selection.csv`` after
+every run.
+"""
 import os, sys, time, gc
 os.environ["TF_CPP_MIN_LOG_LEVEL"] = "3"
 import numpy as np, pandas as pd, random
@@ -28,7 +38,7 @@ NORMAL_FILES = ["normal_0","normal_1","normal_2","normal_3"]
 LAYERS = ["pool1","pool2","pool3","conv4","conv5","flatten","dense32"]
 NORMS = ["raw","standardized"]
 KFOLD = 5
-SEEDS = list(range(1, 11))  # 10 runs
+SEEDS = list(range(1, 11))  # ten runs
 MAX_EPOCHS, BATCH, PATIENCE = 250, 512, 25
 if "--smoke" in sys.argv:
     SEEDS = [1]; MAX_EPOCHS = 3; PATIENCE = 2; KFOLD = 3
@@ -39,8 +49,8 @@ def load_de(stem):
     return np.asarray(mat[k], dtype=np.float32).reshape(-1, 1)
 
 def build_windows(seed):
-    """Original paper protocol: 200 windows per fault file, normal files 400/800,
-    80/20 random split within each recording."""
+    """Cut the windows and split them as in the paper: 200 windows per fault record and 400 or 800 windows
+    per normal record, with a random 80/20 split inside each record."""
     files = FAULT_FILES + NORMAL_FILES
     windows = {}
     for idx, stem in enumerate(files):
@@ -92,14 +102,14 @@ CVCSV = os.path.join(OUT,"cv_grid.csv"); SELCSV = os.path.join(OUT,"cv_selection
 for seed in SEEDS:
     t0=time.perf_counter(); set_seeds(seed)
     xtr, xte, ytr, yte = build_windows(seed)
-    # shuffle for representative val split
+    # shuffle, so that the validation split of Keras is representative
     idx=np.random.permutation(len(xtr)); xtr, ytr = xtr[idx], ytr[idx]
     m=build_cnn()
     es=EarlyStopping(monitor="val_loss",patience=PATIENCE,restore_best_weights=True)
     h=m.fit(xtr,ytr,batch_size=BATCH,epochs=MAX_EPOCHS,validation_split=0.1,callbacks=[es],verbose=0)
     ep=len(h.history["loss"])
     _, cnn_te = m.evaluate(xte,yte,verbose=0)
-    # extract all layer features once
+    # features of all layers, extracted once
     F={ly:(feats(m,ly,xtr), feats(m,ly,xte)) for ly in LAYERS}
     best=(None,None,-1.0)
     for ly in LAYERS:
@@ -115,12 +125,12 @@ for seed in SEEDS:
             cv_rows.append({"seed":seed,"layer":ly,"normalization":norm,"cv_mean":mu,"cv_std":sd,
                             "cv_seconds":time.perf_counter()-tcv})
             if mu>best[2]: best=(ly,norm,mu)
-    # final model with selected config on full training set -> held-out test
+    # selected configuration, trained on all training windows and evaluated on the test windows
     ly,norm,cvmu=best
     ftr,fte=F[ly]
     svm=make_svm(norm); svm.fit(ftr,ytr)
     te_acc=metrics.accuracy_score(yte, svm.predict(fte))*100
-    # dense32 reference (the default "last layer" choice) on same run
+    # reference of the same run: SVM on dense32, the usual choice of the last hidden layer
     dtr,dte=F["dense32"]; svm_d=make_svm("raw"); svm_d.fit(dtr,ytr)
     dense_te=metrics.accuracy_score(yte, svm_d.predict(dte))*100
     sel_rows.append({"seed":seed,"selected_layer":ly,"selected_normalization":norm,

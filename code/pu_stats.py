@@ -1,7 +1,12 @@
 # -*- coding: utf-8 -*-
-"""Paired significance tests for the Paderborn LOCO results.
-Input: ../pu_outputs/pu_cv_selection.csv (written by pu_crossdataset_experiments.ipynb).
-Output: ../pu_outputs/pu_pairwise_tests.csv
+"""Test the paired differences between the models in the runs on the Paderborn data.
+
+For each split, the selected SVM is compared with the SVM on ``dense32`` and with the CNN by the Wilcoxon
+signed-rank test and by the paired t-test.
+
+Input: the file ``pu_cv_selection.csv`` written by the notebook ``pu_crossdataset_experiments.ipynb``, read
+from ``pu_outputs/``, one level above this folder.
+Output: ``pu_outputs/pu_pairwise_tests.csv``.
 """
 import os
 import pandas as pd

@@ -1,5 +1,10 @@
 # -*- coding: utf-8 -*-
-"""Standardized statistical-feature SVM baseline from the saved features."""
+"""Train the SVM on the statistical features with and without standardization.
+
+Reads the features and the labels saved by ``regenerate_bearing_results.py`` from ``results/`` and writes the
+test accuracy of the linear and of the RBF kernel to ``results/result_statistical_standardized.csv``. The
+standardization uses the mean and the standard deviation of the training windows.
+"""
 import numpy as np
 from sklearn.svm import SVC
 from sklearn.preprocessing import StandardScaler

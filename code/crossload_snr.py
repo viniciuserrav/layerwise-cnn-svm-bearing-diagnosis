@@ -1,7 +1,19 @@
 # -*- coding: utf-8 -*-
-"""Improved, crash-proof cross-load + SNR experiment.
-Faster-converging training (batch 512 + early stopping) to reduce under-training
-variance. Incremental save after every run. Real numbers only."""
+"""Compare a random split with a leave-one-load-out split and test the effect of noise on the CWRU data.
+
+    python code/crossload_snr.py            # complete experiment
+    python code/crossload_snr.py --smoke    # short run, to test the installation
+
+Each of the 40 records gives 200 windows of 604 samples. In the random split, 20% of the windows of all motor
+loads are held out for the test. In the leave-one-load-out split, the windows of one motor load are held out.
+Each split is repeated with three seeds. The network is trained with a batch size of 512 and early stopping,
+with a patience of 25 epochs and at most 250 epochs. The noise test trains one network on the random split
+and adds white Gaussian noise to the test windows only.
+
+The CWRU files are read from the folder given by the environment variable ``BEARING_DATA_CWRU`` (default:
+``data/cwru``). The results are written to ``outputs/`` after every training, so an interrupted run keeps the
+trainings that have finished.
+"""
 import os, sys, time, gc
 os.environ["TF_CPP_MIN_LOG_LEVEL"] = "3"
 import numpy as np, pandas as pd, random
@@ -104,7 +116,7 @@ def main():
                 cm=metrics.confusion_matrix(yte,r["_p2pred"],labels=np.arange(10))
                 pd.DataFrame(cm,index=LABELS,columns=LABELS).to_csv(os.path.join(OUT,f"cm_pool2svm_holdout_L{ho}.csv"))
             save(rows); del m,xtr,xte; tf.keras.backend.clear_session(); gc.collect()
-    # ---- SNR sweep on a fresh random-split model ----
+    # noise test on a new network trained on the random split
     set_seeds(1)
     Xs=[B[(ci,L)] for ci in range(10) for L in range(4)]; ys=[np.full(NWIN,ci) for ci in range(10) for L in range(4)]
     X=np.concatenate(Xs); y=np.concatenate(ys)
