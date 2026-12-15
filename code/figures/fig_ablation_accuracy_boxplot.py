@@ -1,8 +1,10 @@
 # -*- coding: utf-8 -*-
 """ablation_accuracy_boxplot: test accuracy of the 46 training runs.
 
-One panel, from 95% to 100%, with one row per configuration (the six of Table
-"ablation-selected-results"). Every run is drawn as a point over its box; boxes
+One panel with one row per configuration (the six of Table
+"ablation-selected-results"). The accuracy axis ends at 100% and starts 0.5
+points below the whisker of the CNN softmax row, rounded down to the grid of
+the ticks, so that its box plot is shown in full (94% with the stored results). Every run is drawn as a point over its box; boxes
 are quartiles and median, whiskers reach the most distant run within 1.5 IQR,
 the diamond is the mean. The runs below the range are counted at the left edge,
 with the lowest accuracy among them, and a mean below the range is written
@@ -33,7 +35,9 @@ CONFIGS = [
     ("cnn_layer__pool3__linear__raw", "pool3 + linear SVM, raw", fs.C_OTHER),
     ("cnn_layer__flatten__linear__raw", "flatten + linear SVM, raw", fs.C_OTHER),
 ]
-RANGE = (95.0, 100.0)         # accuracy range of the panel
+TOP_ACC = 100.0               # upper end of the accuracy axis
+MARGIN = 0.5                  # space left of the whisker of the first row
+TICK = 0.5                    # step of the ticks
 
 W, H = 170.0, 70.0            # print size (mm)
 LEFT, RIGHT, TOP, BOTTOM = 37.5, 3.0, 8.5, 10.5
@@ -110,9 +114,14 @@ def main():
     fig = plt.figure(figsize=fs.size_mm(W, H))
     ax = fig.add_axes([LEFT / W, BOTTOM / H, (W - LEFT - RIGHT) / W, (H - TOP - BOTTOM) / H])
 
-    draw(ax, series, jitter, (RANGE[0], RANGE[1] + 0.08))
+    first = series[0][2]                                   # CNN softmax
+    q1, q3 = np.percentile(first, [25, 75])
+    whisker = first[first >= q1 - 1.5 * (q3 - q1)].min()
+    start = TICK * np.floor((whisker - MARGIN) / TICK)
+    print("whisker of the first row at %.2f, axis from %g to %g" % (whisker, start, TOP_ACC))
+    draw(ax, series, jitter, (start, TOP_ACC + 0.08))
     ax.set_yticklabels([s[0] for s in series][::-1])
-    ax.set_xticks(np.arange(RANGE[0], RANGE[1] + 0.01, 0.5))
+    ax.set_xticks(np.arange(start, TOP_ACC + 0.01, TICK))
     ax.set_facecolor(fs.FILL)
     ax.grid(axis="x", color=fs.WHITE, linewidth=0.7)
     ax.legend(handles=[
