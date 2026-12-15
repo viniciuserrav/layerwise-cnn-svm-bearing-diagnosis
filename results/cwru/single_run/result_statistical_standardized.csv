@@ -1,0 +1,5 @@
+kernel,features,test_accuracy_percent
+linear,raw,87.40506329113924
+linear,standardized,87.46835443037975
+rbf,raw,71.9620253164557
+rbf,standardized,87.27848101265823

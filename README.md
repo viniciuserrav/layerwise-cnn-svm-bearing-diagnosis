@@ -1,8 +1,8 @@
 # Layer-wise representation learning for vibration-based ball-bearing fault diagnosis
 
-This repository contains the code and the aggregated results of a study on the diagnosis of ball-bearing faults
-from vibration signals. A one-dimensional convolutional neural network (CNN) is trained to classify short windows
-of the raw signal. A support vector machine (SVM) then takes the place of its output layer and classifies the
+This repository contains the code and the results of a study on the diagnosis of ball-bearing faults from
+vibration signals. A one-dimensional convolutional neural network (CNN) is trained to classify short windows of
+the raw signal. A support vector machine (SVM) then takes the place of its output layer and classifies the
 activations of one layer of the trained network. The study treats the depth of that layer as a parameter of the
 method and selects it by cross-validation on the training data.
 
@@ -14,8 +14,9 @@ The study is described in the paper:
 > V. S. Vianna and M. Dias Junior. *Layer-Wise Representation Learning for Vibration-Based Ball-Bearing Fault
 > Diagnosis*. Manuscript under review.
 
-The code corresponds to the submitted version of the manuscript. The reference of the article will be added to
-this page when it is published.
+The code and the results correspond to the revised version of the manuscript. The code of the submitted version
+is kept under the tag `v1.0-submitted`. The reference of the article will be added to this page when it is
+published.
 
 ## How the pipeline works
 
@@ -30,7 +31,7 @@ pipeline has three steps:
   windows.
 
 The network has five convolutional layers, three max-pooling layers, a dense layer with 32 sigmoid units, and the
-softmax layer. It has 121,822 trainable parameters in the ten-class problem. Seven layers are candidates for the
+softmax layer. It has 121,822 trainable parameters in the ten-class problem. Six layers are candidates for the
 feature extraction:
 
 | Layer | Output shape | Features per window |
@@ -40,43 +41,52 @@ feature extraction:
 | `pool3` | 25 × 36 | 900 |
 | `conv4` | 10 × 24 | 240 |
 | `conv5` | 4 × 8 | 32 |
-| `flatten` | 32 | 32 |
 | `dense32` | 32 | 32 |
 
-The layer `flatten` holds the same 32 values as `conv5`, arranged in a vector. The SVM uses the one-versus-one
-scheme with `C = 1` and a linear or a radial basis function (RBF) kernel. The features are used either as extracted
-or standardized with the mean and the standard deviation of the training windows.
+The layer `flatten` of the network holds the same 32 values as `conv5`, arranged in a vector, so that the two
+names designate one candidate. The SVM uses the one-versus-one scheme with `C = 1` and a linear or a radial basis
+function (RBF) kernel. The features are used either as extracted or standardized with the mean and the standard
+deviation of the training windows.
 
-The script `code/cwru_cv.py` selects the layer as follows. The CNN is trained once on the training windows, with
-10% of them held out for early stopping. For each candidate layer, a linear SVM is then evaluated on the raw and
-on the standardized features of the training windows by five-fold stratified cross-validation. The configuration
-with the highest mean score is trained on all training windows and evaluated once on the test windows.
+The layer is selected as follows. The CNN is trained once on the training windows, with 10% of them held out for
+early stopping. For each candidate layer, a linear SVM is then evaluated on the raw and on the standardized
+features of the training windows by five-fold stratified cross-validation. The configuration with the highest
+mean score is trained on all training windows and evaluated once on the test windows. The test windows take no
+part in the training of the network or in the selection.
 
 ## Experiments
 
-The paper reports five groups of experiments. The first four use the CWRU data with ten classes: the healthy
-bearing and nine faults, given by three locations (ball, inner race, and outer race) and three diameters.
+The first five groups of experiments use the CWRU data with ten classes: the healthy bearing and nine faults,
+given by three locations (ball, inner race, and outer race) and three diameters. The data set has 7,900 windows,
+and a random partition gives 6,320 training windows and 1,580 test windows.
 
-- **Single-run comparison:** an SVM trained on five statistical features of each window (root mean square, maximum,
-  crest factor, skewness, and kurtosis) is compared with the CNN and with SVMs trained on the features of the CNN.
-- **Layer-wise ablation:** 46 networks are trained with different seeds. For each network, SVMs with the linear and
-  the RBF kernel are trained on the raw and on the standardized features of each of the seven layers.
-- **Selection of the layer:** in ten runs, the layer is selected by the cross-validation described above. The
-  selected SVM is compared with the softmax output of the network and with the SVM trained on `dense32`.
-- **Operating conditions and noise:** a random split of the windows is compared with a leave-one-load-out split, in
-  which the windows of one motor load are held out for the test. White Gaussian noise is also added to the test
-  windows, at signal-to-noise ratios (SNRs) from 30 to −5 dB.
+- **Single-partition comparison:** an SVM trained on five statistical features of each window (root mean square,
+  maximum, crest factor, skewness, and kurtosis) is compared with the CNN and with SVMs trained on the features of
+  the CNN, in one training of 900 epochs.
+- **Layer-wise ablation:** 46 networks are trained for 100 epochs, each with its own partition and seed. For each
+  network, SVMs with the linear and the RBF kernel are trained on the raw and on the standardized features of each
+  candidate layer.
+- **Selection of the layer and disturbances:** in ten trainings with early stopping, the layer is selected by the
+  cross-validation described above. The test windows are then disturbed with white, pink, and brown noise at
+  signal-to-noise ratios (SNRs) from 30 to −5 dB and with the rounding of a 12-bit converter that uses a fraction
+  of its range.
+- **Reference networks:** the WDCNN and a one-dimensional ResNet18 are trained on the same windows, with the same
+  partitions, seeds, and disturbances.
+- **Change of load:** in the leave-one-load-out protocol, the windows of one motor load are held out for the test,
+  with three seeds for each of the four loads.
 - **Paderborn data:** the selection of the layer, the random split, a split that leaves one operating condition
-  out, and the noise test are repeated on three classes of the Paderborn data (healthy, outer-race damage, and
+  out, and a test with white noise are run on three classes of the Paderborn data (healthy, outer-race damage, and
   inner-race damage), with the signals resampled from 64 to 12 kHz.
 
 ## Repository structure
 
 | Folder | Content |
 |---|---|
-| [`code/`](code) | Scripts of the experiments and of the analyses. |
-| [`notebooks/`](notebooks) | Two Jupyter notebooks: a check of the environment and of the saved results, and the experiments on the Paderborn data. |
-| [`results/`](results) | Aggregated results of the paper in CSV files. The results of the Paderborn data are in `results/paderborn/`. |
+| [`code/`](code) | Scripts of the CWRU experiments and of the analysis of the results. |
+| [`code/figures/`](code/figures) | Scripts of the result figures. |
+| [`notebooks/`](notebooks) | Jupyter notebook of the experiments on the Paderborn data. |
+| [`results/cwru/`](results/cwru) | One result file per run of the CWRU experiments, and the tables computed from them. |
+| [`results/paderborn/`](results/paderborn) | Aggregated results of the Paderborn data in CSV files. |
 
 ## Installation
 
@@ -88,9 +98,10 @@ cd layerwise-cnn-svm-bearing-diagnosis
 pip install -r requirements.txt
 ```
 
-The scripts depend on NumPy, pandas, SciPy, scikit-learn, TensorFlow 2, Matplotlib, and tqdm. The experiments that
-repeat the training are long, so a graphics processing unit (GPU) or a dedicated workstation is recommended for
-them. The files in `results/` allow the tables of the paper to be checked without a new training.
+The scripts depend on NumPy, pandas, SciPy, scikit-learn, TensorFlow 2, and Matplotlib. The figure scripts convert
+each figure from SVG to PDF with [Inkscape](https://inkscape.org), and they keep only the SVG when the program is
+not installed. The experiments that repeat the training are long, so a graphics processing unit (GPU) is
+recommended for them. The files in `results/` allow the tables of the paper to be checked without a new training.
 
 ## Data
 
@@ -119,67 +130,76 @@ gives the number of the CWRU file behind each name:
 | Outer race, 0.014 in | `OR014@6_0.mat` to `OR014@6_3.mat` | 197 | 198 | 199 | 200 |
 | Outer race, 0.021 in | `OR021@6_0.mat` to `OR021@6_3.mat` | 234 | 235 | 236 | 237 |
 
+The script `code/prepare_data.py` cuts the 40 records into windows and writes them to one file. Each record gives
+at most 200 consecutive windows, starting at its first sample. The 36 fault records are sampled at 12 kHz. The
+four normal records are sampled at 48 kHz and are decimated to 12 kHz with a polyphase filter before the
+segmentation, so that every window spans the same time interval. The normal record at 0 HP is shorter than the
+others and gives 100 windows. Each normal record is read by the name of its drive-end variable, because the file
+`normal_2.mat` of the Bearing Data Center holds two records.
+
 The Paderborn files keep their original names, in one folder per bearing. The notebook of the Paderborn
 experiments downloads and extracts the six bearing archives when these folders are absent. This step calls the
 `curl` and `tar` programs of Windows.
 
-## Scripts
+## Running the CWRU experiments
 
-Unless the table says otherwise, the paths are relative to the folder from which the script is run.
+The experiments run in three steps: the window file is built, the runs are executed, and the result files are
+aggregated.
 
-| Script | Content | Input | Output |
-|---|---|---|---|
-| `code/cwru_cv.py` | Selection of the layer by cross-validation, in ten runs. | CWRU files in the folder given by the environment variable `BEARING_DATA_CWRU` (default: `data/cwru`). | `outputs/cv_grid.csv` and `outputs/cv_selection.csv`. |
-| `code/cv_stats.py` | Statistics and paired tests of the ten runs. | The file `cv_selection.csv`. | A summary and a copy of the input file. |
-| `code/crossload_snr.py` | Random split, leave-one-load-out split, and noise test. | CWRU files in `BEARING_DATA_CWRU`. | Three CSV files of results and one confusion matrix per held-out load, in `outputs/`. |
-| `code/eai_ablation_experiments.py` | Layer-wise ablation with 46 trainings. | The 40 CWRU files, searched in the working folder and in its subfolders. | `ablation_outputs/`. |
-| `code/regenerate_bearing_results.py` | Single-run comparison. | CWRU files in `Notebook/dataset`, two levels above `code/`. | `code/image_latex/`, or the folder given by `--output-dir`. |
-| `code/std_baseline.py` | SVM on the statistical features in raw and in standardized form. | Feature and label files written by `regenerate_bearing_results.py`, read from `results/`. | `results/result_statistical_standardized.csv`. |
-| `code/metrics_compute.py` | Macro-averaged recall, precision, and F1 score. | Confusion matrices of the single run, read from `results/`, and of the ablation runs, read from the working folder. | Three CSV files in `results/`. |
-| `notebooks/pu_crossdataset_experiments.ipynb` | Experiments on the Paderborn data. | Paderborn files in the folder given by `BEARING_DATA_PU` (default: `data/paderborn`). | `results/paderborn/`. |
-| `code/pu_stats.py` | Paired tests of the Paderborn runs. | `pu_outputs/pu_cv_selection.csv`, one level above `code/`. | `pu_outputs/pu_pairwise_tests.csv`. |
-| `code/figure_generation.py` | Schematic figures and result figures of the paper. | Result files in `code/image_latex/` and source images in `code/source_images/`. | `code/image_latex/`. |
-| `notebooks/hybrid_cnn_svm_bearing_diagnosis.ipynb` | Check of the installed packages and inspection of saved ablation results. | `ablation_outputs/`, when present. | None. |
+```bash
+python code/prepare_data.py data/cwru data/cwru_windows.npz
+python code/run_experiments.py data/cwru_windows.npz results/cwru
+python code/manuscript_numbers.py results/cwru
+python code/figures/make_figures.py
+```
 
-The scripts `cwru_cv.py` and `crossload_snr.py` and the Paderborn notebook run as provided once the data are in
-place. The ablation script also runs as provided when the CWRU files are in the working folder or in one of its
-subfolders. The first two scripts accept the option `--smoke`, which runs a short version to test the
+The script `run_experiments.py` writes one result file per run and skips the runs whose file exists, so that an
+interrupted batch can be started again. The option `--only` selects the experiments, the option `--shard` divides
+the runs among several processes, and the option `--smoke` runs a short version of every experiment to test the
 installation:
 
 ```bash
-python code/cwru_cv.py --smoke
-python code/crossload_snr.py --smoke
+python code/run_experiments.py data/cwru_windows.npz outputs --smoke
+python code/run_experiments.py data/cwru_windows.npz results/cwru --only ablation --shard 0/2
 ```
 
-The remaining scripts keep the folder layout of the working copy of the authors, and their paths have to be
-adapted before a run. In `cv_stats.py`, the path of the input file and the paths of the two output files are
-placeholders at the beginning and at the end of the script. The source images of `figure_generation.py` are not
-part of this repository.
+| Script | Content |
+|---|---|
+| `code/prepare_data.py` | Segmentation of the CWRU records into the window file. |
+| `code/core.py` | Networks, readers of the layers, selection of the layer, disturbances, and one training with early stopping. |
+| `code/core_single.py` | Single-partition comparison. |
+| `code/core_ablation.py` | One training of the layer-wise ablation, with the SVMs of every layer. |
+| `code/core_lolo.py` | One run of the leave-one-load-out protocol. |
+| `code/run_experiments.py` | Execution of the five groups of CWRU experiments. |
+| `code/manuscript_numbers.py` | Statistics of the manuscript, computed from the result files, and tables read by the figures. |
+| `code/figures/make_figures.py` | Result figures: confusion matrices, t-SNE projections, ablation, and disturbances. |
+| `notebooks/pu_crossdataset_experiments.ipynb` | Experiments on the Paderborn data, with the files in the folder given by `BEARING_DATA_PU` (default: `data/paderborn`). |
+| `code/pu_stats.py` | Paired tests of the Paderborn runs. |
 
 ## Result files
 
-| File in `results/` | Content |
+| Folder or file in `results/` | Content |
 |---|---|
-| `result_accuracy_summary.csv` | Test accuracy of the five models of the single-run comparison. |
-| `result_extended_metrics_singlerun.csv` | Accuracy and macro-averaged recall, precision, and F1 score of the same models. |
-| `ablation_summary.csv` | Statistics of the test accuracy over the 46 runs for each layer, kernel, and normalization, and for the softmax output. |
-| `cwru_cv_selection.csv` | Layer selected in each of the ten runs, with its cross-validation score and the test accuracies. |
-| `cwru_cv_summary.csv` | Statistics of the test accuracy over the ten runs. |
-| `crossload_runs_raw.csv` | Test accuracy of each run of the random split and of the leave-one-load-out split. |
-| `crossload_overall.csv` and `crossload_perfold.csv` | Statistics of those runs for each split and for each held-out load. |
-| `snr_robustness.csv` | Test accuracy at each SNR of the noise test. |
+| `cwru/single_run/` | Accuracy, macro-averaged metrics, confusion matrices, features, labels, and training history of the single-partition comparison. |
+| `cwru/ablation/ablation_s<seed>.json` | Test accuracy of the softmax output and of the SVMs of every layer, kernel, and scaling in each of the 46 trainings, with the cross-validation scores. |
+| `cwru/trainings/cnn_s<seed>.json` | Ten trainings of the proposed network: test accuracy of each layer, selected configuration, and accuracy under each disturbance. |
+| `cwru/trainings/wdcnn_s<seed>.json` and `cwru/trainings/resnet18_s<seed>.json` | Ten trainings of each reference network, with the same disturbances. |
+| `cwru/lolo/L<load>_s<seed>.json` | Runs of the leave-one-load-out protocol, with the test accuracy of each layer. |
+| `cwru/tables/ablation_accuracy_long.csv` and `cwru/tables/ablation_summary.csv` | Test accuracy of each run of the ablation and its statistics for each configuration. |
+| `cwru/tables/noise_curves.csv` | Mean accuracy and confidence interval at each level of the four disturbances. |
+| `cwru/tables/manuscript_numbers.json` | Statistics of the paired comparisons. |
 | `paderborn/pu_cv_selection.csv` | Layer selected in each run on the Paderborn data, with the test accuracies. |
 | `paderborn/pu_summary.csv` and `paderborn/pu_perfold.csv` | Statistics of the Paderborn runs for each split and for each held-out operating condition. |
 | `paderborn/pu_snr.csv` | Test accuracy at each SNR of the noise test on the Paderborn data. |
 
 ## Reproducibility
 
-- The single-run comparison reuses a network trained in the original study. The saved network is not part of this
-  repository, so the values of that comparison cannot be reproduced exactly. Without the option
-  `--use-saved-model`, the script `regenerate_bearing_results.py` trains a new network.
-- The trainings are stochastic. A new run is expected to give values close to the stored ones and not to repeat
-  them.
-- The experiments were run on Windows.
+- Each run sets the seeds of the partition, of the initial weights, and of the order of the mini-batches. The
+  trainings on a GPU are still not deterministic, so that a new run is expected to give values close to the
+  stored ones and not to repeat them.
+- The comparisons are reported through the paired difference in each run, with the 95% bootstrap interval of its
+  mean and the corrected resampled t-test of Nadeau and Bengio (2003).
+- The trained networks are not part of this repository.
 
 ## Scope and limitations
 
@@ -187,10 +207,10 @@ part of this repository.
   out one motor load or one operating condition give lower accuracies.
 - In both data sets, the same bearings appear in the training and in the test sets. An evaluation on bearings held
   out from the training is not part of this version of the code.
-- The single-run comparison depends on one training of the network. The 46 runs of the ablation and the ten runs of
-  the selection give the variation between trainings.
-- The noise test adds white Gaussian noise to the test windows only. The networks are trained on the signals as
-  measured.
+- The single-partition comparison depends on one training of the network. The 46 runs of the ablation and the ten
+  trainings with early stopping give the variation between trainings.
+- The disturbances are synthetic and are added to the test windows only. The networks are trained on the signals
+  as measured.
 
 ## License and funding
 

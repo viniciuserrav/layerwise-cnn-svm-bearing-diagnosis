@@ -2,8 +2,10 @@ __pycache__/
 *.pyc
 data/
 outputs/
+/figures/
 *.mat
 *.rar
+*.npz
 *.h5
 *.keras
 .DS_Store

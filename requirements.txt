@@ -4,5 +4,4 @@ scipy
 scikit-learn
 tensorflow
 matplotlib
-tqdm
 jupyter

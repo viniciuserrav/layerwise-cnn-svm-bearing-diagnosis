@@ -1,0 +1,6 @@
+model,plot_label,test_accuracy_percent
+Statistical features + linear SVM,Stat.\nSVM\nlinear,87.40506329113924
+Statistical features + RBF SVM,Stat.\nSVM\nRBF,71.9620253164557
+CNN classifier,CNN,99.17721518987341
+CNN features + linear SVM,CNN-SVM\nlinear,99.24050632911391
+CNN features + RBF SVM,CNN-SVM\nRBF,99.1139240506329
