@@ -6,9 +6,8 @@ One panel with one row per configuration (the six of Table
 points below the whisker of the CNN softmax row, rounded down to the grid of
 the ticks, so that its box plot is shown in full (94% with the stored results). Every run is drawn as a point over its box; boxes
 are quartiles and median, whiskers reach the most distant run within 1.5 IQR,
-the diamond is the mean. The runs below the range are counted at the left edge,
-with the lowest accuracy among them, and a mean below the range is written
-there as well.
+the diamond is the mean. The runs below the range are not drawn; the minimum of
+each configuration is in the table of the manuscript.
 
 Data: ablation_accuracy_long.csv in the folder of tables (datasources.ABLATION),
 with one row per run and configuration, written by
@@ -39,7 +38,7 @@ TOP_ACC = 100.0               # upper end of the accuracy axis
 MARGIN = 0.5                  # space left of the whisker of the first row
 TICK = 0.5                    # step of the ticks
 
-W, H = 170.0, 70.0            # print size (mm)
+W, H = 170.0, 64.0            # print size (mm)
 LEFT, RIGHT, TOP, BOTTOM = 37.5, 3.0, 8.5, 10.5
 BOX_H = 0.56
 JITTER = 0.20
@@ -82,22 +81,9 @@ def draw(ax, series, jitter, xlim):
         if mean >= xlim[0]:
             ax.scatter([mean], [y], s=20, marker="D", color=fs.WHITE, edgecolors=fs.INK,
                        linewidths=0.8, zorder=5)
-        below = vals[vals < xlim[0]]
-        if len(below):
-            note = "%d run%s below %g%%, lowest %.2f%%" % (
-                len(below), "" if len(below) == 1 else "s", xlim[0], below.min())
-            if mean < xlim[0]:
-                note += "; mean %.2f%%" % mean
-            ax.annotate(note, xy=(0.0, y - BOX_H / 2 - 0.09), xycoords=("axes fraction", "data"),
-                        xytext=(7, 0), textcoords="offset points", ha="left", va="top",
-                        fontsize=fs.FS_SMALL, color=fs.MUTED)
-            ax.annotate("", xy=(0.0, y - BOX_H / 2 - 0.24),
-                        xycoords=("axes fraction", "data"),
-                        xytext=(6, 0), textcoords="offset points",
-                        arrowprops=dict(arrowstyle="-|>", lw=fs.LW_THIN, color=fs.MUTED,
-                                        mutation_scale=5, shrinkA=0, shrinkB=0))
+        print("    %-28s runs below %g%%: %d" % (label, xlim[0], int((vals < xlim[0]).sum())))
     ax.set_xlim(*xlim)
-    ax.set_ylim(-0.85, n - 0.45)
+    ax.set_ylim(-0.6, n - 0.4)
     ax.set_yticks(range(n))
     ax.grid(axis="y", visible=False)
     ax.tick_params(axis="y", length=0)
