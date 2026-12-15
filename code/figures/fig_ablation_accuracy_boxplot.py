@@ -1,12 +1,12 @@
 # -*- coding: utf-8 -*-
 """ablation_accuracy_boxplot: test accuracy of the 46 training runs.
 
-(a) full accuracy range            (b) detail of the range shaded in (a)
-
-One row per configuration (the six of Table "ablation-selected-results").
-Every run is drawn as a point over its box; boxes are quartiles and median,
-whiskers reach the most distant run within 1.5 IQR, the diamond is the mean.
-Runs that fall outside the range of panel (b) are counted at its left edge.
+One panel, from 95% to 100%, with one row per configuration (the six of Table
+"ablation-selected-results"). Every run is drawn as a point over its box; boxes
+are quartiles and median, whiskers reach the most distant run within 1.5 IQR,
+the diamond is the mean. The runs below the range are counted at the left edge,
+with the lowest accuracy among them, and a mean below the range is written
+there as well.
 
 Data: ablation_accuracy_long.csv in the folder of tables (datasources.ABLATION),
 with one row per run and configuration, written by
@@ -33,11 +33,10 @@ CONFIGS = [
     ("cnn_layer__pool3__linear__raw", "pool3 + linear SVM, raw", fs.C_OTHER),
     ("cnn_layer__flatten__linear__raw", "flatten + linear SVM, raw", fs.C_OTHER),
 ]
-DETAIL = (97.0, 100.0)        # range of panel (b)
+RANGE = (95.0, 100.0)         # accuracy range of the panel
 
-W, H = 170.0, 64.0            # print size (mm)
-LEFT, RIGHT, TOP, BOTTOM = 37.5, 2.0, 5.2, 10.5
-GAP = 7.0
+W, H = 170.0, 70.0            # print size (mm)
+LEFT, RIGHT, TOP, BOTTOM = 37.5, 3.0, 8.5, 10.5
 BOX_H = 0.56
 JITTER = 0.20
 
@@ -59,7 +58,7 @@ def load():
     return series
 
 
-def draw(ax, series, jitter, xlim, count_below=False):
+def draw(ax, series, jitter, xlim):
     n = len(series)
     for k, (label, color, vals) in enumerate(series):
         y = n - 1 - k
@@ -67,7 +66,7 @@ def draw(ax, series, jitter, xlim, count_below=False):
         iqr = q3 - q1
         lo = vals[vals >= q1 - 1.5 * iqr].min()
         hi = vals[vals <= q3 + 1.5 * iqr].max()
-        ax.plot([lo, q1], [y, y], color=fs.INK, lw=fs.LW_DIAGRAM, zorder=2, solid_capstyle="butt")
+        ax.plot([max(lo, xlim[0]), q1], [y, y], color=fs.INK, lw=fs.LW_DIAGRAM, zorder=2, solid_capstyle="butt")
         ax.plot([q3, hi], [y, y], color=fs.INK, lw=fs.LW_DIAGRAM, zorder=2, solid_capstyle="butt")
         ax.add_patch(Rectangle((q1, y - BOX_H / 2), iqr, BOX_H, fc=fs.mix(color, 0.22),
                                ec=fs.INK, lw=fs.LW_DIAGRAM, zorder=2))
@@ -75,22 +74,26 @@ def draw(ax, series, jitter, xlim, count_below=False):
                 solid_capstyle="butt")
         ax.scatter(vals, y + jitter[k], s=5.5, color=color, edgecolors=fs.WHITE,
                    linewidths=0.2, zorder=3)
-        ax.scatter([vals.mean()], [y], s=20, marker="D", color=fs.WHITE, edgecolors=fs.INK,
-                   linewidths=0.8, zorder=5)
-        if count_below:
-            below = int((vals < xlim[0]).sum())
-            if below:
-                ax.annotate("%d run%s below %g%%" % (below, "" if below == 1 else "s", xlim[0]),
-                            xy=(0.0, y - BOX_H / 2 - 0.04), xycoords=("axes fraction", "data"),
-                            xytext=(7, 0), textcoords="offset points", ha="left", va="top",
-                            fontsize=fs.FS_SMALL, color=fs.MUTED)
-                ax.annotate("", xy=(0.0, y - BOX_H / 2 - 0.19),
-                            xycoords=("axes fraction", "data"),
-                            xytext=(6, 0), textcoords="offset points",
-                            arrowprops=dict(arrowstyle="-|>", lw=fs.LW_THIN, color=fs.MUTED,
-                                            mutation_scale=5, shrinkA=0, shrinkB=0))
+        mean = vals.mean()
+        if mean >= xlim[0]:
+            ax.scatter([mean], [y], s=20, marker="D", color=fs.WHITE, edgecolors=fs.INK,
+                       linewidths=0.8, zorder=5)
+        below = vals[vals < xlim[0]]
+        if len(below):
+            note = "%d run%s below %g%%, lowest %.2f%%" % (
+                len(below), "" if len(below) == 1 else "s", xlim[0], below.min())
+            if mean < xlim[0]:
+                note += "; mean %.2f%%" % mean
+            ax.annotate(note, xy=(0.0, y - BOX_H / 2 - 0.09), xycoords=("axes fraction", "data"),
+                        xytext=(7, 0), textcoords="offset points", ha="left", va="top",
+                        fontsize=fs.FS_SMALL, color=fs.MUTED)
+            ax.annotate("", xy=(0.0, y - BOX_H / 2 - 0.24),
+                        xycoords=("axes fraction", "data"),
+                        xytext=(6, 0), textcoords="offset points",
+                        arrowprops=dict(arrowstyle="-|>", lw=fs.LW_THIN, color=fs.MUTED,
+                                        mutation_scale=5, shrinkA=0, shrinkB=0))
     ax.set_xlim(*xlim)
-    ax.set_ylim(-0.6, n - 0.4)
+    ax.set_ylim(-0.85, n - 0.45)
     ax.set_yticks(range(n))
     ax.grid(axis="y", visible=False)
     ax.tick_params(axis="y", length=0)
@@ -105,33 +108,20 @@ def main():
     jitter = [rng.uniform(-JITTER, JITTER, size=len(v)) for _, _, v in series]
 
     fig = plt.figure(figsize=fs.size_mm(W, H))
-    pw = (W - LEFT - RIGHT - GAP) / 2.0
-    ph = H - TOP - BOTTOM
-    ax_a = fig.add_axes([LEFT / W, BOTTOM / H, pw / W, ph / H])
-    ax_b = fig.add_axes([(LEFT + pw + GAP) / W, BOTTOM / H, pw / W, ph / H])
+    ax = fig.add_axes([LEFT / W, BOTTOM / H, (W - LEFT - RIGHT) / W, (H - TOP - BOTTOM) / H])
 
-    lowest = min(v.min() for _, _, v in series)
-    step = 5.0 if lowest >= 50.0 else 10.0                 # wider ticks when a run stays near the chance level
-    full = (step * np.floor((lowest - 0.5) / step), 100.6)
-    ax_a.axvspan(DETAIL[0], full[1], color=fs.FILL, lw=0, zorder=0)
-    draw(ax_a, series, jitter, full)
-    ax_a.set_yticklabels([s[0] for s in series][::-1])
-    ax_a.set_xticks(np.arange(full[0], 100.1, step))
-    fs.panel_label(ax_a, "(a)")
-    ax_a.legend(handles=[
+    draw(ax, series, jitter, (RANGE[0], RANGE[1] + 0.08))
+    ax.set_yticklabels([s[0] for s in series][::-1])
+    ax.set_xticks(np.arange(RANGE[0], RANGE[1] + 0.01, 0.5))
+    ax.set_facecolor(fs.FILL)
+    ax.grid(axis="x", color=fs.WHITE, linewidth=0.7)
+    ax.legend(handles=[
         Line2D([], [], ls="none", marker="o", color=fs.MUTED, markersize=3.2,
                markeredgecolor=fs.WHITE, markeredgewidth=0.2, label="Single training run"),
         Line2D([], [], ls="none", marker="D", color=fs.WHITE, markeredgecolor=fs.INK,
                markeredgewidth=0.8, markersize=4.2, label="Mean of the 46 runs"),
-    ], loc="lower left", bbox_to_anchor=(0.2, 0.02), handletextpad=0.3, borderpad=0.2,
-        labelspacing=0.35)
-
-    draw(ax_b, series, jitter, (DETAIL[0], DETAIL[1] + 0.06), count_below=True)
-    ax_b.set_yticklabels([])
-    ax_b.set_xticks(np.arange(DETAIL[0], DETAIL[1] + 0.01, 0.5))
-    ax_b.set_facecolor(fs.FILL)
-    ax_b.grid(axis="x", color=fs.WHITE, linewidth=0.7)
-    fs.panel_label(ax_b, "(b)")
+    ], loc="lower right", bbox_to_anchor=(1.0, 1.0), ncol=2, handletextpad=0.3, borderpad=0.2,
+        columnspacing=1.6, frameon=False)
 
     fs.save(fig, NAME)
 

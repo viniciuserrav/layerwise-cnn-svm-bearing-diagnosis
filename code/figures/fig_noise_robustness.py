@@ -55,7 +55,6 @@ def main():
                         mec=color, mew=0.7, lw=fs.LW if main_series else 0.9, elinewidth=0.7, capsize=1.6,
                         capthick=0.7, zorder=4 if reader == "pool2" else 3)
             print("%-12s %-8s %-8s" % (kind, model, reader), " ".join("%.1f" % v for v in m))
-        ax.axhline(10.0, color=fs.MUTED, lw=fs.LW_THIN, ls=(0, (2, 2)), zorder=1)
         if kind == "quantization":
             ax.set_xscale("log")
             ticks = [0.05, 0.1, 0.2, 0.35, 1, 3, 10, 100]
@@ -64,7 +63,6 @@ def main():
             ax.set_xticklabels(["0.05", "0.1", "0.2", "0.35", "1", "3", "10", "100"])
             ax.set_xlim(0.037, 135)
             ax.set_xlabel("Record peak (% of the converter full scale)")
-            ax.text(0.041, 12.0, "chance level", fontsize=fs.FS_SMALL, color=fs.MUTED, ha="left", va="bottom")
         else:
             ax.set_xticks([-5, 0, 5, 10, 20, 30])
             ax.set_xlim(-7, 32)
@@ -80,7 +78,7 @@ def main():
                       mfc=c if mo == "cnn" else fs.WHITE, mec=c, mew=0.7,
                       lw=fs.LW if mo == "cnn" else 0.9, label=lab)
                for mo, _, lab, c, mk, ls in present]
-    axes[0, 0].legend(handles=handles, loc="lower right", bbox_to_anchor=(1.0, 0.13), handlelength=2.6)
+    axes[0, 0].legend(handles=handles, loc="lower right", bbox_to_anchor=(1.0, 0.03), handlelength=2.6)
     fig.subplots_adjust(left=0.075, right=0.995, top=0.955, bottom=0.085, wspace=0.07, hspace=0.36)
     fs.save(fig, NAME, tight=False)
 
